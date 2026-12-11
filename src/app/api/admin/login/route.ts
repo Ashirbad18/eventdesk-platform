@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     const res = NextResponse.json({
       admin: { id: admin.id, name: admin.name, email: admin.email },
     });
-    setAuthCookie(res, ADMIN_COOKIE_NAME, token);
+    setAuthCookie(res, ADMIN_COOKIE_NAME, token, request);
     return res;
   } catch (err) {
     console.error("[Admin login error]", err);

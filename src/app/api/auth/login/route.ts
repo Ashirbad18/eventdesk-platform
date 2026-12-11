@@ -64,7 +64,7 @@ export async function POST(request: Request) {
         description: org.description,
       },
     });
-    setAuthCookie(response, ORG_COOKIE_NAME, token);
+    setAuthCookie(response, ORG_COOKIE_NAME, token, request);
     return response;
   } catch (err) {
     console.error("[Login error]", err);

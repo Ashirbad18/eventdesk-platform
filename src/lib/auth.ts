@@ -122,15 +122,23 @@ export async function requireAdmin() {
   return { admin, errorResponse: null };
 }
 
+export function isHttpsRequest(request?: Request): boolean {
+  if (!request) return false;
+  const proto = request.headers.get("x-forwarded-proto");
+  if (proto) return proto.split(",")[0].trim() === "https";
+  return request.url.startsWith("https://");
+}
+
 export function setAuthCookie(
   response: NextResponse,
   cookieName: string,
-  token: string
+  token: string,
+  request?: Request
 ) {
   response.cookies.set(cookieName, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(request),
     path: "/",
     maxAge: 60 * 60 * 24 * 7, // 7 days
   });

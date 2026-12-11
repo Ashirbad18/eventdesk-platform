@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     });
 
     const response = NextResponse.json({ organization: org }, { status: 201 });
-    setAuthCookie(response, ORG_COOKIE_NAME, token);
+    setAuthCookie(response, ORG_COOKIE_NAME, token, request);
     return response;
   } catch (err) {
     console.error("[Register error]", err);

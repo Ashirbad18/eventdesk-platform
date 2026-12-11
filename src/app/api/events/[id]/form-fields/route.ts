@@ -64,7 +64,7 @@ export async function PUT(
     // Ensure unique fieldKeys within the event
     const usedKeys = new Set<string>();
     const normalized = parsed.data.fields.map((f, idx) => {
-      let baseKey = toFieldKey(f.fieldKey || f.label, idx);
+      const baseKey = toFieldKey(f.fieldKey || f.label, idx);
       let key = baseKey;
       let n = 1;
       while (usedKeys.has(key)) {
