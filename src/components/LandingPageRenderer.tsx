@@ -268,8 +268,11 @@ export function LandingPageRenderer({
               </div>
             )}
 
-            <div className="rounded-xl border border-[#e4e4e0] bg-white p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              className="rounded-xl border border-[#e4e4e0] bg-white p-6 sm:p-8"
+              style={!heroImage ? { borderTop: `4px solid ${accent}` } : undefined}
+            >
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     style={{ color: accent, borderColor: accent }}
@@ -295,14 +298,35 @@ export function LandingPageRenderer({
                 </button>
               </div>
 
-              <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
-                {cfg.headline || event.name}
-              </h1>
-              {cfg.subheadline && (
-                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#6b6b66] sm:text-base">
-                  {cfg.subheadline}
-                </p>
-              )}
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
+                    {cfg.headline || event.name}
+                  </h1>
+                  {cfg.subheadline && (
+                    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6b6b66] sm:text-base">
+                      {cfg.subheadline}
+                    </p>
+                  )}
+                </div>
+
+                <div className="hidden shrink-0 flex-col items-center overflow-hidden rounded-lg border border-[#e4e4e0] bg-[#fafaf8] sm:flex">
+                  <span
+                    style={{ backgroundColor: accent }}
+                    className="w-full px-3 py-1 text-center font-mono text-[10px] font-semibold uppercase text-white"
+                  >
+                    {new Date(event.eventDate).toLocaleDateString("en-IN", {
+                      month: "short",
+                    })}
+                  </span>
+                  <span className="px-3.5 py-1.5 font-mono text-xl font-bold text-[#141413]">
+                    {String(new Date(event.eventDate).getDate()).padStart(
+                      2,
+                      "0"
+                    )}
+                  </span>
+                </div>
+              </div>
 
               <div className="mt-6 grid gap-3 border-t border-[#f0f0ec] pt-5 text-xs sm:grid-cols-3">
                 <div className="flex items-center gap-2">
