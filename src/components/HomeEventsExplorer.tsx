@@ -477,7 +477,7 @@ export function HomeEventsExplorer({
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value)}
-              className="h-9 rounded-md border border-[#e4e4e0] bg-white px-3 text-xs text-[#141413] focus:border-[#141413] focus:outline-none"
+              className="h-9 rounded-md border border-[#e4e4e0] bg-white px-3 py-1.5 text-xs leading-tight text-[#141413] focus:border-[#141413] focus:outline-none"
             >
               <option value="all">All formats</option>
               <option value="offline">Offline</option>
