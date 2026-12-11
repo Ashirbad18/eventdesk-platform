@@ -42,13 +42,22 @@ export async function POST(request: Request) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
+    try {
+      const uploadDir = path.join(process.cwd(), "public", "uploads");
+      await mkdir(uploadDir, { recursive: true });
 
-    const filename = `${randomUUID()}.${ext}`;
-    await writeFile(path.join(uploadDir, filename), buffer);
+      const filename = `${randomUUID()}.${ext}`;
+      await writeFile(path.join(uploadDir, filename), buffer);
 
-    return NextResponse.json({ url: `/uploads/${filename}` }, { status: 201 });
+      return NextResponse.json({ url: `/uploads/${filename}` }, { status: 201 });
+    } catch {
+      // Fallback for read-only serverless filesystems (e.g. Vercel)
+      if (buffer.byteLength <= 1.5 * 1024 * 1024) {
+        const dataUrl = `data:${file.type};base64,${buffer.toString("base64")}`;
+        return NextResponse.json({ url: dataUrl }, { status: 201 });
+      }
+      throw new Error("Storage directory is read-only and file exceeds 1.5MB inline fallback");
+    }
   } catch (err) {
     console.error("[Upload error]", err);
     return NextResponse.json({ error: "Upload failed" }, { status: 500 });

@@ -187,6 +187,23 @@ npm run build
 
 ---
 
+## Deploying to Production (Vercel / Render + PostgreSQL)
+
+1. Provision a free PostgreSQL database (e.g. **Neon**, **Supabase**, or **Render PostgreSQL**).
+2. Replace `prisma/schema.prisma` with the PostgreSQL schema:
+   ```bash
+   cp prisma/schema.postgresql.prisma prisma/schema.prisma
+   ```
+3. Set `DATABASE_URL` and `JWT_SECRET` in your hosting environment variables.
+4. Run schema push and seed once against production `DATABASE_URL`:
+   ```bash
+   npx prisma db push
+   npm run db:seed
+   ```
+5. Build command: `npm run build` (`postinstall` automatically runs `prisma generate`).
+
+---
+
 ## Test Credentials
 
 ### Organization Account
