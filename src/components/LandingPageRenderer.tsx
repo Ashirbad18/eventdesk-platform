@@ -1,4 +1,19 @@
-import { Calendar, Clock, Globe, Mail, MapPin, Phone, Video } from "lucide-react";
+"use client";
+
+import {
+  Calendar,
+  CalendarPlus,
+  Check,
+  ChevronDown,
+  Clock,
+  Copy,
+  Globe,
+  Mail,
+  MapPin,
+  Phone,
+  Video,
+} from "lucide-react";
+import { useState } from "react";
 import { PublicEventData } from "@/lib/public-event";
 import {
   FaqItem,
@@ -26,10 +41,21 @@ const FONT_CLASS: Record<string, string> = {
   mono: "font-mono",
 };
 
+function toIcsTimestamp(dateIso: string, timeStr: string): string {
+  const d = new Date(dateIso);
+  const [hh = "09", mm = "00"] = timeStr.split(":");
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}${m}${day}T${hh.padStart(2, "0")}${mm.padStart(2, "0")}00`;
+}
+
 export function LandingPageRenderer({
   event,
   isPreview = false,
 }: LandingPageRendererProps) {
+  const [copied, setCopied] = useState(false);
+
   const cfg = event.landingConfig;
   const bgColor = SURFACE_BG[cfg.surfaceTint] || "#F7F7F5";
   const fontClass = FONT_CLASS[cfg.fontStyle] || "font-sans";
@@ -44,12 +70,59 @@ export function LandingPageRenderer({
     year: "numeric",
   });
 
+  function handleCopyLink() {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/event/${event.slug}`;
+    navigator.clipboard?.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+
+  function handleDownloadIcs() {
+    const start = toIcsTimestamp(event.eventDate, event.startTime);
+    const end = toIcsTimestamp(event.eventDate, event.endTime);
+    const escapeIcs = (s: string) =>
+      s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,");
+
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//EventDesk//Event Calendar//EN",
+      "BEGIN:VEVENT",
+      `UID:${event.slug}@eventdesk.local`,
+      `DTSTART:${start}`,
+      `DTEND:${end}`,
+      `SUMMARY:${escapeIcs(cfg.headline || event.name)}`,
+      `DESCRIPTION:${escapeIcs(cfg.subheadline || event.description)}`,
+      `LOCATION:${escapeIcs(event.venue)}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${event.slug}.ics`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  function scrollToSection(sectionId: string) {
+    const el = document.getElementById(`sec-${sectionId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
   return (
-    <div style={{ backgroundColor: bgColor }} className={`min-h-screen ${fontClass} text-[#141413]`}>
+    <div
+      style={{ backgroundColor: bgColor }}
+      className={`min-h-screen ${fontClass} text-[#141413]`}
+    >
       {/* Compact Organizer Bar */}
-      <header className="border-b border-[#e4e4e0] bg-white/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5 min-w-0">
+      <header className="sticky top-0 z-20 border-b border-[#e4e4e0] bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             {(event.logoUrl || event.organization.logoUrl) && (
               <img
                 src={event.logoUrl || event.organization.logoUrl || ""}
@@ -62,13 +135,33 @@ export function LandingPageRenderer({
             </span>
           </div>
 
-          <a
-            href="#register-card"
-            style={{ backgroundColor: accent }}
-            className="rounded-md px-3.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
-          >
-            Register
-          </a>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="hidden items-center gap-1.5 rounded-md border border-[#e4e4e0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#141413] sm:inline-flex"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#0d6e4f]" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-[#6b6b66]" />
+                  <span>Share</span>
+                </>
+              )}
+            </button>
+
+            <a
+              href="#register-card"
+              style={{ backgroundColor: accent }}
+              className="rounded-md px-3.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+            >
+              Register
+            </a>
+          </div>
         </div>
       </header>
 
@@ -114,6 +207,29 @@ export function LandingPageRenderer({
                   <span>{event.venue}</span>
                 </div>
               </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadIcs}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#e4e4e0] bg-[#fafaf8] px-3 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#141413]"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5 text-[#6b6b66]" />
+                  Add to calendar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#e4e4e0] bg-[#fafaf8] px-3 py-1.5 text-xs font-medium text-[#141413] transition-colors hover:border-[#141413] sm:hidden"
+                >
+                  {copied ? (
+                    <Check className="h-3.5 w-3.5 text-[#0d6e4f]" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-[#6b6b66]" />
+                  )}
+                  {copied ? "Copied" : "Copy link"}
+                </button>
+              </div>
             </div>
 
             <div>
@@ -153,19 +269,30 @@ export function LandingPageRenderer({
             )}
 
             <div className="rounded-xl border border-[#e4e4e0] bg-white p-6 sm:p-8">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  style={{ color: accent, borderColor: accent }}
-                  className="rounded border px-2 py-0.5 text-[11px] font-medium"
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    style={{ color: accent, borderColor: accent }}
+                    className="rounded border px-2 py-0.5 text-[11px] font-medium"
+                  >
+                    {event.category}
+                  </span>
+                  <span className="rounded bg-[#f7f7f5] px-2 py-0.5 text-[11px] font-medium capitalize text-[#6b6b66]">
+                    {event.mode}
+                  </span>
+                  <span className="font-mono text-[11px] text-[#6b6b66]">
+                    Free registration
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleDownloadIcs}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#e4e4e0] bg-[#fafaf8] px-2.5 py-1 text-[11px] font-medium text-[#141413] transition-colors hover:border-[#141413]"
                 >
-                  {event.category}
-                </span>
-                <span className="rounded bg-[#f7f7f5] px-2 py-0.5 text-[11px] font-medium capitalize text-[#6b6b66]">
-                  {event.mode}
-                </span>
-                <span className="font-mono text-[11px] text-[#6b6b66]">
-                  Free registration
-                </span>
+                  <CalendarPlus className="h-3.5 w-3.5 text-[#6b6b66]" />
+                  Add to calendar
+                </button>
               </div>
 
               <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
@@ -212,8 +339,27 @@ export function LandingPageRenderer({
           </section>
         )}
 
+        {/* Section Quick-Jump Pills */}
+        {enabledSections.length > 1 && (
+          <nav
+            aria-label="Event sections"
+            className="mt-6 flex items-center gap-1.5 overflow-x-auto pb-1"
+          >
+            {enabledSections.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => scrollToSection(sec.id)}
+                className="shrink-0 rounded-md border border-[#e4e4e0] bg-white px-3 py-1.5 text-xs font-medium text-[#6b6b66] transition-colors hover:border-[#141413] hover:text-[#141413]"
+              >
+                {sec.title}
+              </button>
+            ))}
+          </nav>
+        )}
+
         {/* Content + Sticky Registration Grid */}
-        <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        <div className="mt-6 grid gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             {event.promoVideoUrl && (
               <div className="rounded-lg border border-[#e4e4e0] bg-white p-5">
@@ -297,8 +443,16 @@ function SectionBlock({
   accent: string;
   event: PublicEventData;
 }) {
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [expandedScheduleIdx, setExpandedScheduleIdx] = useState<number | null>(
+    0
+  );
+
   return (
-    <section className="rounded-lg border border-[#e4e4e0] bg-white p-6">
+    <section
+      id={`sec-${section.id}`}
+      className="scroll-mt-20 rounded-lg border border-[#e4e4e0] bg-white p-6"
+    >
       <h2 className="text-base font-semibold text-[#141413]">
         {section.title}
       </h2>
@@ -311,29 +465,50 @@ function SectionBlock({
 
       {section.type === "schedule" && (
         <div className="mt-4 divide-y divide-[#f0f0ec]">
-          {((section.data.items as ScheduleItem[]) || []).map((item, idx) => (
-            <div key={idx} className="flex gap-4 py-3 first:pt-0 last:pb-0">
-              <span
-                style={{ color: accent }}
-                className="w-24 shrink-0 font-mono text-xs font-medium"
-              >
-                {item.time}
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-[#141413]">
-                  {item.title}
-                </p>
-                {item.speaker && (
-                  <p className="text-xs text-[#6b6b66]">{item.speaker}</p>
-                )}
-                {item.description && (
-                  <p className="mt-1 text-xs text-[#6b6b66]">
-                    {item.description}
-                  </p>
-                )}
+          {((section.data.items as ScheduleItem[]) || []).map((item, idx) => {
+            const isOpen = expandedScheduleIdx === idx;
+            const hasDesc = Boolean(item.description?.trim());
+            return (
+              <div key={idx} className="py-3 first:pt-0 last:pb-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedScheduleIdx(isOpen ? null : idx)
+                  }
+                  className="flex w-full items-start justify-between gap-3 text-left group"
+                >
+                  <div className="flex gap-4 min-w-0">
+                    <span
+                      style={{ color: accent }}
+                      className="w-24 shrink-0 font-mono text-xs font-medium pt-0.5"
+                    >
+                      {item.time}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[#141413] group-hover:underline">
+                        {item.title}
+                      </p>
+                      {item.speaker && (
+                        <p className="text-xs text-[#6b6b66]">{item.speaker}</p>
+                      )}
+                      {hasDesc && isOpen && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#6b6b66]">
+                          {item.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {hasDesc && (
+                    <ChevronDown
+                      className={`mt-0.5 h-4 w-4 shrink-0 text-[#9a9a94] transition-transform ${
+                        isOpen ? "rotate-180 text-[#141413]" : ""
+                      }`}
+                    />
+                  )}
+                </button>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -342,25 +517,27 @@ function SectionBlock({
           {((section.data.items as SpeakerItem[]) || []).map((sp, idx) => (
             <div
               key={idx}
-              className="rounded-md border border-[#e4e4e0] bg-[#fafaf8] p-4"
+              className="rounded-md border border-[#e4e4e0] bg-[#fafaf8] p-4 transition-colors hover:border-[#d0d0c9]"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 {sp.photoUrl ? (
                   <img
                     src={sp.photoUrl}
                     alt={sp.name}
-                    className="h-10 w-10 rounded-full border border-[#e4e4e0] object-cover"
+                    className="h-10 w-10 shrink-0 rounded-full border border-[#e4e4e0] object-cover"
                   />
                 ) : (
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e4e4e0] bg-white text-xs font-semibold text-[#141413]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e4e4e0] bg-white text-xs font-semibold text-[#141413]">
                     {sp.name.slice(0, 2).toUpperCase()}
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#141413]">
+                  <p className="text-sm font-semibold text-[#141413]">
                     {sp.name}
                   </p>
-                  <p className="truncate text-xs text-[#6b6b66]">{sp.role}</p>
+                  <p className="text-xs leading-snug text-[#6b6b66]">
+                    {sp.role}
+                  </p>
                 </div>
               </div>
               {sp.bio && (
@@ -378,9 +555,9 @@ function SectionBlock({
           {((section.data.items as SponsorItem[]) || []).map((sp, idx) => (
             <div
               key={idx}
-              className="flex items-center justify-between gap-3 rounded-md border border-[#e4e4e0] p-3.5"
+              className="flex items-center justify-between gap-3 rounded-md border border-[#e4e4e0] p-3.5 transition-colors hover:border-[#d0d0c9]"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
                 {sp.logoUrl && (
                   <img
                     src={sp.logoUrl}
@@ -426,16 +603,33 @@ function SectionBlock({
 
       {section.type === "faqs" && (
         <div className="mt-4 divide-y divide-[#f0f0ec]">
-          {((section.data.items as FaqItem[]) || []).map((faq, idx) => (
-            <div key={idx} className="py-3 first:pt-0 last:pb-0">
-              <p className="text-sm font-medium text-[#141413]">
-                {faq.question}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#6b6b66]">
-                {faq.answer}
-              </p>
-            </div>
-          ))}
+          {((section.data.items as FaqItem[]) || []).map((faq, idx) => {
+            const isOpen = openFaqIdx === idx;
+            return (
+              <div key={idx} className="py-3 first:pt-0 last:pb-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-3 text-left"
+                >
+                  <span className="text-sm font-medium text-[#141413]">
+                    {faq.question}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[#6b6b66] transition-transform ${
+                      isOpen ? "rotate-180 text-[#141413]" : ""
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <p className="mt-2 text-xs leading-relaxed text-[#6b6b66]">
+                    {faq.answer}
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
