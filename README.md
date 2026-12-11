@@ -11,7 +11,7 @@ Built for the **Addon Shareware Private Limited** take-home engineering assignme
 | Layer | Choice | Why |
 | --- | --- | --- |
 | **Framework** | **Next.js 15 (App Router) + TypeScript** | Full-stack framework in a single codebase: server-rendered public event pages (`/event/[slug]`), typed REST API routes (`/api/...`), and reactive client editors without CORS boilerplate. |
-| **Database & ORM** | **Prisma ORM + SQLite (local) / PostgreSQL (prod)** | Relational data fits events, ticket tiers, form fields, and registrations with strict foreign-key integrity and atomic transactions (`prisma.$transaction`) to prevent overselling seats. SQLite enables zero-setup local testing while `prisma/schema.prisma` switches cleanly to PostgreSQL via `DATABASE_URL`. |
+| **Database & ORM** | **Prisma ORM + Neon (PostgreSQL)** | Relational data fits events, ticket tiers, form fields, and registrations with strict foreign-key integrity and atomic transactions (`prisma.$transaction`) to prevent overselling seats. Uses Neon's pooled `DATABASE_URL` for application traffic and `DATABASE_URL_UNPOOLED` (`directUrl`) for schema migrations. |
 | **Authentication** | **HTTP-only JWT (`jose`) + `bcryptjs`** | Stateless signed session cookies (`ed_org_session` and `ed_admin_session`) with hashed passwords and server-side ownership checks (`event.organizationId === org.id`) on every protected endpoint. |
 | **Styling** | **Tailwind CSS v4 + Lucide Icons** | Minimal, high-contrast production SaaS interface (`Plus Jakarta Sans`, `Newsreader`, `JetBrains Mono`) without template clutter. |
 | **Email & QR** | **Nodemailer + `qrcode`** | Sends confirmation emails via configured SMTP credentials, with a graceful console/sandbox preview fallback when SMTP env vars are omitted. Generates scannable QR ticket passes on registration. |
@@ -160,11 +160,10 @@ npm install
 ```
 
 ### 2. Configure environment variables
-Copy `.env.example` to `.env`:
+Copy `.env.example` to `.env` and add your Neon Postgres connection strings (or run `neon init` / `neon env pull` if using the Neon CLI):
 ```bash
 cp .env.example .env
 ```
-Default `.env` values work out-of-the-box with SQLite (`file:./dev.db`).
 
 ### 3. Initialize database & seed sample data
 ```bash
@@ -187,20 +186,16 @@ npm run build
 
 ---
 
-## Deploying to Production (Vercel / Render + PostgreSQL)
+## Deploying to Production (Vercel + Neon PostgreSQL)
 
-1. Provision a free PostgreSQL database (e.g. **Neon**, **Supabase**, or **Render PostgreSQL**).
-2. Replace `prisma/schema.prisma` with the PostgreSQL schema:
-   ```bash
-   cp prisma/schema.postgresql.prisma prisma/schema.prisma
-   ```
-3. Set `DATABASE_URL` and `JWT_SECRET` in your hosting environment variables.
-4. Run schema push and seed once against production `DATABASE_URL`:
+1. Provision your database on [Neon](https://neon.tech) (or run `neon deploy`).
+2. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `JWT_SECRET` in your Vercel project environment variables.
+3. Run schema push and seed once against production:
    ```bash
    npx prisma db push
    npm run db:seed
    ```
-5. Build command: `npm run build` (`postinstall` automatically runs `prisma generate`).
+4. Build command: `npm run build` (`postinstall` automatically runs `prisma generate`).
 
 ---
 
